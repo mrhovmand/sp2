@@ -196,6 +196,7 @@ function parentRoute() {
   if (p[0] === "opgaver" && p[1] === "t") return taskBack;
   if (p[0] === "opgaver" && p[1]) return "/opgaver";
   if (p[0] === "terraen") return "/";
+  if (p[0] === "el") { if (p[1] === "u") { const u = UNITS.get(p[2]); return u ? "/el/o/" + encodeURIComponent(u.o) : "/el"; } return p[1] ? "/el" : "/"; }
   if (p[0] === "dalux") return "/menu";
   if (p[0] === "ekstra" && p[1]) return "/ekstra";
   return "/";
@@ -220,6 +221,7 @@ async function render() {
   const m = $("#main");
   // Gem evt. ufærdige ændringer før skærmen skiftes
   if (draft) { clearTimeout(saveT); try { await saveDraft(); } catch (e) { console.error(e); } if (p[0] !== "d") draft = null; }
+  try { await elRefresh(); } catch (e) { console.warn(e); }
   if (seq !== renderSeq) return;
   $("#viewer").hidden = true; $("#photoView").hidden = true;
   window.scrollTo(0, 0);
@@ -232,6 +234,7 @@ async function render() {
     if (p[0] === "rapport") return viewReport(m);
     if (p[0] === "materialer") return viewMaterials(m);
     if (p[0] === "terraen") return viewSite(m);
+    if (p[0] === "el") return viewEl(m, p);
     if (p[0] === "dalux") return viewDalux(m);
     if (p[0] === "ekstra") return p[1] === "oversigt" ? viewExtraOverview(m) : p[1] ? viewExtra(m, p[1]) : viewExtras(m);
     if (p[0] === "opgaver") return p[1] === "t" && p[2] ? viewTask(m, p[2]) : p[1] === "indsaet" ? viewTaskPaste(m) : p[1] ? viewTaskList(m, p[1]) : viewTasks(m);
@@ -248,6 +251,7 @@ async function viewHome(m) {
   if (my !== renderSeq) return;
   const total = ALL_DRAWINGS().length;
   const mats = await metaGet("materials", {});
+  const elOpen = await elUnlocked();
   if (my !== renderSeq) return;
   let h = homeSyncHtml() + (nudge ? `<div class="status small">${nudge}</div>` : "") + materialsCardHtml(mats) + tasksCardHtml(mats) + extraCardHtml(mats) + orientHtml();
   for (const b of BUILDINGS) {
@@ -264,6 +268,7 @@ async function viewHome(m) {
   }
   if (SITE.length) h += `<h2>Hele pladsen</h2><button class="row" data-go="/terraen"><div class="main"><div class="name">🗺️ Terræn, diagrammer og fællesrum</div>
     <div class="sub">Orienteringsplan, kabelskabe, hovedledningsdiagram, hovedudligning, fællesarealer</div></div><span class="chev">›</span></button>`;
+  h += elHomeHtml(elOpen);
   h += `<div class="status small" style="margin-top:18px">${cached >= total
     ? `✅ Alle ${total} tegninger er gemt på telefonen.`
     : `Tegninger gemt offline: <b>${cached} / ${total}</b><div class="btnrow"><button class="btn yellow small" id="hHent">Hent alle tegninger</button></div>`}</div>`;
@@ -1159,7 +1164,7 @@ async function viewUnit(m, unitId) {
   setTop(`${u.o} · ${unitName(u)}`, u.real ? `Side ${u.id} · ${u.k}` : u.f[0]);
   const regs = regsOf(unitId);
   let h = `<div class="btnrow"><button class="btn primary" data-go="/d/new/${encodeURIComponent(unitId)}">＋ Ny registrering</button></div>
-    ${drawBtn("uthumb", `<canvas id="uThumb"></canvas><span class="uthumbtxt">Tryk for stor tegning · zoom og mål</span>`, unitDraw(u), { unit: u.id })}`;
+    ${drawBtn("uthumb", `<canvas id="uThumb"></canvas><span class="uthumbtxt">Tryk for stor tegning · zoom og mål</span>`, unitDraw(u), { unit: u.id })}${elUnitHtml(u)}`;
   if (u.gone) h += `<div class="card small">⚠️ Boligen er udgået i den nye revision af tegningerne – arealet er nu erhverv (se 👥 på etagen).</div>`;
   if (u.real) {
     h += `<div class="card"><div><b>Navn:</b> ${esc(unitName(u))} ${isProposed(u) ? `<span class="badge b-prop">foreslået</span>` : ""}</div>
@@ -1182,6 +1187,7 @@ async function viewUnit(m, unitId) {
   h += `</div>`;
   m.innerHTML = h;
   paintUnitThumb(unitDraw(u).src);
+  if (u.real && EL[u.id] && EL[u.id].pub) elThumb($("#elThumb"), elSrc(u.id, "pub"));
   if (u.f.includes("Tag")) bindTagNote(u.o);
   if (u.real) {
     $("#uRename").onclick = () => { $("#renameBox").hidden = false; $("#uName").focus(); };
@@ -1537,7 +1543,8 @@ document.addEventListener("click", (e) => {
 async function openDrawing(d, ctx) {
   $("#viewer").hidden = false;
   if (ctx) V.ctx = ctx;
-  V.base = d; V.whole = false;
+  if (isElSrc(d.src)) { const p = elParse(d.src); d = elDraw(p.unit, p.which) || d; }
+  V.base = d; V.whole = false; elViewerOpen(d);
   $("#vtitle").textContent = d.title || "";
   await loadImg(d.src);
 }
@@ -1548,6 +1555,8 @@ function relatedDrawings() {
   const floors = V.ctx.floor ? [V.ctx.floor] : u ? u.f : [];
   const out = [];
   if (u?.img) out.push({ src: u.img, title: `${u.o} ${unitName(u)} – side ${u.id}`, label: `Bolig: ${unitName(u)} (side ${u.id})` });
+  const eld = u?.real && elDraw(u.id, "pub"); if (eld) out.push({ ...eld, label: `⚡ Kabeltræk rev. ${EL[u.id].pub.rev}` });
+  if (isElSrc(V.base?.src) && elParse(V.base.src).which === "draft") out.push({ ...V.base, label: "✏️ Kabeltræk (kladde)" });
   for (const f of floors) for (const p of plansFor(opg, f)) out.push({ ...planDraw(p), label: (p.k ? planIcon(p) + " " : "") + p.s });
   const b = OPG.get(opg)?.b || u?.b;
   if (b) out.push({ src: ovImg(b), title: `Oversigtsplan ${b}`, label: `Oversigtsplan bygning ${b}` });
@@ -1561,7 +1570,8 @@ async function loadImg(src) {
   const msg = $("#vmsg"); msg.hidden = false; msg.innerHTML = `<span class="spinner"></span> Åbner tegning …`;
   draw();
   try {
-    const img = new Image(); img.decoding = "async"; img.src = src; await img.decode();
+    const url = isElSrc(src) ? await elUrl(src) : src; if (!url) throw new Error("mangler");
+    const img = new Image(); img.decoding = "async"; img.src = url; await img.decode();
     if (V.cur !== src) return;
     V.img = img;
     // Nedskaleret udgave til oversigtsvisning (pænere og hurtigere når der er zoomet ud)
@@ -1581,7 +1591,7 @@ function contentSize() { const w = V.img.naturalWidth, h = V.img.naturalHeight; 
 function fitScale() { const { W, H } = vSize(); const { cw, ch } = contentSize(); return Math.min(W / cw, H / ch); }
 // Udsnit (0–1) af tegningen der indeholder selve planen – uden titelfelt
 function planRect() {
-  const f = window.SP2_FIT && window.SP2_FIT[(V.cur || "").split("/").pop().replace(".png", "")];
+  const f = isElSrc(V.cur) ? elInfo(V.cur)?.fit : window.SP2_FIT && window.SP2_FIT[(V.cur || "").split("/").pop().replace(".png", "")];
   const w = V.img.naturalWidth, h = V.img.naturalHeight;
   if (!f || V.whole) return [0, 0, ...Object.values(contentSize())];
   const u0 = f[0] * w, v0 = f[1] * h, u1 = f[2] * w, v1 = f[3] * h;
@@ -1610,6 +1620,7 @@ function paint() {
   else if (V.rot === 3) { x.translate(0, w); x.rotate(-Math.PI / 2); }
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
   if (V.mip && V.s * dpr < 0.3) x.drawImage(V.mip, 0, 0, w, h); else x.drawImage(V.img, 0, 0);
+  elPaintViewer(x);
   if (V.measure) {
     if (!V.cross) { const { W, H } = vSize(); V.cross = screenToImg(W / 2, H / 2); }
     paintMeasure(x, dpr);
@@ -1780,7 +1791,7 @@ function screenToImg(X, Y) {
   const w = V.img.naturalWidth, h = V.img.naturalHeight, x = (X - V.tx) / V.s, y = (Y - V.ty) / V.s;
   return V.rot === 1 ? { u: y, v: h - x } : V.rot === 2 ? { u: w - x, v: h - y } : V.rot === 3 ? { u: w - y, v: x } : { u: x, v: y };
 }
-const scaleOf = (src) => (window.SP2_SCALE || {})[src] || 0; // mm pr. pixel
+const scaleOf = (src) => (window.SP2_SCALE || {})[src] || (isElSrc(src) && elInfo(src)?.mm) || 0; // mm pr. pixel
 function calOf(src) { return (V.cal && V.cal[src]) || 1; }
 // Punkterne der vises: de satte punkter + det punkt man er ved at sigte på
 function shownPts() {
@@ -1888,6 +1899,7 @@ function zoomAt(px, py, ns) { ns = clampScale(ns); const k = ns / V.s; V.tx = px
   const state = () => { const p = [...V.pts.values()]; if (p.length >= 2) return { cx: (p[0].x + p[1].x) / 2, cy: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) }; if (p.length === 1) return { cx: p[0].x, cy: p[0].y, d: 0 }; return null; };
   c.addEventListener("pointerdown", (e) => {
     c.setPointerCapture(e.pointerId); V.pts.set(e.pointerId, pos(e)); prev = state();
+    if (V.elEdit && V.img && elDown(pos(e))) return;
     if (V.measure && V.img) {
       const f = pos(e);
       if (V.pts.size === 1 && !V.multi) {
@@ -1919,6 +1931,7 @@ function zoomAt(px, py, ns) { ns = clampScale(ns); const k = ns / V.s; V.tx = px
   c.addEventListener("pointermove", (e) => {
     if (!V.pts.has(e.pointerId) || !V.img) return;
     V.pts.set(e.pointerId, pos(e));
+    if (V.elEdit && elMove(pos(e))) return;
     if (V.measure && V.aim && V.pts.size === 1) {
       const f = pos(e); V.lastF = f;
       if (V.grab && Math.hypot(f.x - V.grab.f.x, f.y - V.grab.f.y) > 8) { clearTimeout(V.grab.t); V.grab = null; }
@@ -1934,6 +1947,7 @@ function zoomAt(px, py, ns) { ns = clampScale(ns); const k = ns / V.s; V.tx = px
   const up = (e) => {
     const wasSingle = V.pts.size === 1;
     V.pts.delete(e.pointerId); prev = state();
+    if (V.elEdit) elUp(pos(e), e.type);
     if (V.measure && V.img) {
       if (wasSingle && V.aim && V.aimPt) {
         if (e.type === "pointerup" && V.drag === null) { const pt = V.aimPt; V.mp = V.route ? [...V.mp, pt].slice(-60) : V.mp.length >= 2 ? [pt] : [...V.mp, pt]; }
@@ -1952,7 +1966,8 @@ function zoomAt(px, py, ns) { ns = clampScale(ns); const k = ns / V.s; V.tx = px
   $("#viewer").addEventListener("click", (e) => {
     const b = e.target.closest("[data-v]"); if (!b) return;
     const a = b.dataset.v;
-    if (a === "close") { $("#viewer").hidden = true; V.pts.clear(); }
+    if (a === "close") { $("#viewer").hidden = true; V.pts.clear(); elViewerClose(); }
+    if (a === "eledit" || a.startsWith("el-")) elViewerAction(a);
     if (a === "fit") {
       V.whole = !V.whole;
       // Etage-/kældertegninger: skift mellem skarpt udsnit og hele arket (med signaturer og titelfelt)
@@ -1960,6 +1975,7 @@ function zoomAt(px, py, ns) { ns = clampScale(ns); const k = ns / V.s; V.tx = px
     }
     if (a === "rot" && V.img) { V.rot = (V.rot + 1) % 4; fitView(); }
     if (a === "measure") {
+      if (V.elEdit) { V.elEdit = false; elViewerUI(); }
       V.measure = !V.measure; V.mp = []; V.cross = null;
       if (V.measure && !V.cal) metaGet("cal", {}).then((c) => { V.cal = c; updateMeasureUI(); });
       if (V.measure) metaGet("measureSnap", true).then((v) => { V.lineSnap = v; updateMeasureUI(); });

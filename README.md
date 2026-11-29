@@ -91,3 +91,11 @@ Hvis tegningerne bliver revideret: læg de nye PNG-filer i `tegninger/`, og ret 
 - **Deadline på opgaver**: inde i opgaven trykkes *Vælg deadline* – en enkel kalender med pile mellem månederne. I listen står kun deadline i den grå linje (orange når den er tæt på, rød når den er overskredet). Hvem der oprettede opgaven, ses inde i opgaven.
 - **Opgaver som ekstraarbejde**: sæt flueben ved *Det er ekstraarbejde* inde i opgaven. Når den krydses af – også direkte i listen – spørger appen "Hvor mange timer har du brugt?" og opretter selv en ekstraarbejdsseddel. Ellers kan man trykke *Overfør til ekstraarbejde*. Opgaven bliver stående, og sedlen lever videre, selvom opgaven slettes.
 - PDF for ekstraarbejde: dato, timer og hvem står på én linje i et bredt felt, fx "28.11.2026 – 2 timer – Tommy".
+
+## Nyt i 2.8 – eltegninger (kabeltræk)
+- **⚡ Eltegninger** nederst på forsiden (kun synlig for Morten) er låst med samme kode som oversigten over ekstraarbejde. Undermenuen har samme opdeling som resten: bygning → opgang → bolig.
+- **📥 Hent tegninger ind (zip)**: tegningspakken fra Claude (`manifest.json` + ét billede pr. bolig) lægges ind som **kladder**. Kladder ses kun i den låste undermenu.
+- På boligen åbnes kladden med **✏️ Ret**: *Ny føring* (grøn streg), *Fjernes* (bølget streg), *Pil* (tilgang), *Tekst*, *Viskelæder*, *Flyt* og *Fortryd*. Én finger tegner, to fingre flytter og zoomer. Der kan også skrives en bemærkning.
+- **📤 Rettelsespakke** laver en zip med tegningen med rettelserne på og rettelserne som tal (`rettelser.json`). Den sendes til Claude, som tegner en ny revision.
+- **✅ Godkend tegning endeligt** lægger tegningen på boligen, hvor hele holdet ser den under den almindelige tegning (og i *Tegninger ▾* i viseren). Godkendte tegninger hentes ned på alle telefoner, så de virker uden dækning. Godkendelsen kan trækkes tilbage.
+- Låsen skjuler kladderne i appen; den er ikke en kryptering. Tegningerne ligger i Supabase sammen med billederne, ikke i det offentlige GitHub-lager.

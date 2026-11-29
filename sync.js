@@ -188,6 +188,7 @@ async function syncNow() {
   await countPending();
   updateSyncBadge();
   if (changed) onRemoteChange();
+  if (typeof elPrefetch === "function") elPrefetch().catch(() => {});
   if (SYNC_STATE.again) { SYNC_STATE.again = false; syncSoon(500); }
 }
 async function countPending() {
