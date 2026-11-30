@@ -1,6 +1,6 @@
 {
  "format": "sp2-el-rettelser",
- "hentet": "2026-11-30T22:39:14Z",
+ "hentet": "2026-11-30T22:51:01Z",
  "units": {
   "K1-5": {
    "rev": 6,
@@ -340,8 +340,8 @@
  },
  "status": {
   "K1-10": {
-   "kladde": 6,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 6
   },
   "K1-11": {
    "kladde": null,
@@ -384,8 +384,8 @@
    "godkendt": null
   },
   "K1-6": {
-   "kladde": 6,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 6
   },
   "K1-7": {
    "kladde": null,
@@ -396,8 +396,8 @@
    "godkendt": 25
   },
   "K1-9": {
-   "kladde": 6,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 6
   },
   "K3-10": {
    "kladde": 1,
