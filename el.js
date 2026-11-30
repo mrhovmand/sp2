@@ -180,10 +180,11 @@ async function viewEl(m, p) {
 }
 function elViewHome(m) {
   const all = [...UNITS.values()].filter((u) => u.real), c = elCount(all), fix = all.filter((u) => elHasFix(EL[u.id]));
-  let h = `<div class="card small">Tegningerne hentes ind som en pakke fra Claude og ligger som <b>kladde</b>, indtil du trykker <b>Godkend tegning endeligt</b> på boligen. Først da kan de andre se den.
+  let h = `<div class="card small">Nye tegninger fra Claude hentes med knappen herunder og ligger som <b>kladde</b>, indtil du trykker <b>Godkend tegning endeligt</b> på boligen. Først da kan de andre se den.
     <div style="margin-top:6px"><b>${c.draft}</b> kladde${c.draft === 1 ? "" : "r"} · <b>${c.pub}</b> godkendt af ${all.length} boliger</div></div>
-    <div class="btnrow"><button class="btn primary" id="elImp">📥 Hent tegninger ind (zip)</button><input type="file" id="elImpFile" accept=".zip,application/zip" hidden></div>
-    <div class="btnrow"><button class="btn" id="elExp"${fix.length ? "" : " disabled"}>📤 Rettelsespakke til Claude${fix.length ? ` (${fix.length})` : ""}</button></div>`;
+    <div class="btnrow"><button class="btn primary" id="elNew">🔄 Hent nye tegninger</button></div>
+    <div class="card small">${fix.length ? `<b>${fix.length} bolig${fix.length === 1 ? "" : "er"} har rettelser:</b> ${fix.map((u) => esc(u.id)).join(", ")}.<br>` : ""}Rettelser og bemærkninger deles automatisk. Skriv til Claude, hvilke boliger der skal rettes – der skal ikke sendes filer.</div>`;
+  const tail = `<h2>Med filer (reserve)</h2><div class="btnrow"><button class="btn small" id="elImp">📥 Hent ind fra zip</button><input type="file" id="elImpFile" accept=".zip,application/zip" hidden><button class="btn small" id="elExp"${fix.length ? "" : " disabled"}>📤 Rettelser som zip</button></div>`;
   for (const b of BUILDINGS) {
     const ops = [...OPG.values()].filter((o) => o.b === b);
     h += `<h2>Bygning ${b}</h2><div class="grid">`;
@@ -195,8 +196,9 @@ function elViewHome(m) {
     }
     h += `</div>`;
   }
-  h += `<div class="btnrow" style="margin-top:18px"><button class="btn small" id="elLockBtn">Lås eltegninger igen på denne telefon</button></div>`;
+  h += tail + `<div class="btnrow" style="margin-top:18px"><button class="btn small" id="elLockBtn">Lås eltegninger igen på denne telefon</button></div>`;
   m.innerHTML = h;
+  $("#elNew").onclick = elFetchNew;
   $("#elImp").onclick = () => $("#elImpFile").click();
   $("#elImpFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) elImport(f); };
   $("#elExp").onclick = () => elExport(fix.map((u) => u.id));
@@ -263,6 +265,40 @@ function elViewUnit(m, unit) {
 }
 
 /* ---------- Hent tegninger ind ---------- */
+async function elPutDraft(unit, i, rev, blob) {
+  const pid = `el-${unit}-r${rev}`;
+  await dbPut("photos", { id: pid, blob, uploaded: false, created: nowIso(), el: unit });
+  if (elUrls.has(pid)) { URL.revokeObjectURL(elUrls.get(pid)); elUrls.delete(pid); }
+  const rec = EL[unit] ? { ...EL[unit] } : { id: "el:" + unit, kind: "el", unit, created: nowIso(), draft: null, pub: null };
+  const old = rec.draft && rec.draft.pid;
+  rec.draft = { pid, rev, w: i.w, h: i.h, mm: i.mm, fit: i.fit || null, ptw: i.ptw, pth: i.pth, at: nowIso() };
+  rec.marks = []; rec.note = "";
+  await elSave(rec);
+  if (old && old !== pid && !(rec.pub && rec.pub.pid === old)) await dbDel("photos", old);
+}
+// Nye revisioner ligger sammen med appen (el/index.json + ét billede pr. bolig) og hentes med én knap.
+// En bolig hentes kun, når revisionen er nyere end både kladden og den godkendte tegning på telefonen.
+const elRevOf = (unit) => { const r = EL[unit] || {}; return Math.max(r.draft ? Number(r.draft.rev) : -1, r.pub ? Number(r.pub.rev) : -1); };
+async function elFetchNew() {
+  if (!navigator.onLine) return toast("Du er offline – prøv igen med dækning");
+  toast("Ser efter nye tegninger …", 15000);
+  try {
+    const r = await fetch("el/index.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error("Listen over tegninger kunne ikke hentes");
+    const idx = await r.json();
+    const items = Object.entries(idx.units || {}).filter(([unit, i]) => UNITS.has(unit) && UNITS.get(unit).real && Number(i.rev) > elRevOf(unit));
+    $("#toast").hidden = true;
+    if (!items.length) { await dialog("Der er ingen nye tegninger. Alt på telefonen er nyeste revision.", [{ label: "OK", value: 1, cls: "primary" }]); return; }
+    const withFix = items.filter(([unit]) => elHasFix(EL[unit])).length;
+    if (!(await confirmBox(`${items.length} ny${items.length === 1 ? "" : "e"} tegning${items.length === 1 ? "" : "er"}:\n${items.map(([unit, i]) => `${unit} rev. ${i.rev}`).join(", ")}\n\nDe lægges ind som kladder. Godkendte tegninger bliver liggende, til du godkender de nye.${withFix ? `\n\n${withFix} af boligerne har rettelser på den gamle kladde. De slettes.` : ""}`, "Hent", "primary"))) return;
+    let n = 0;
+    for (const [unit, i] of items) {
+      toast(`Henter ${++n} af ${items.length} …`, 20000);
+      const f = await fetch(i.file + "?t=" + Date.now(), { cache: "no-store" }); if (!f.ok) throw new Error(`${unit} kunne ikke hentes`);
+      await elPutDraft(unit, i, i.rev, new Blob([await f.arrayBuffer()], { type: "image/jpeg" }));
+    }
+    $("#toast").hidden = true; toast(`${items.length} tegning${items.length === 1 ? "" : "er"} hentet som kladde`, 3000); render();
+  } catch (e) { console.error(e); $("#toast").hidden = true; dialog("Kunne ikke hente tegninger: " + e.message, [{ label: "OK", value: 1 }]); }
+}
 async function elImport(file) {
   try {
     const z = await unzip(file);
@@ -275,17 +311,7 @@ async function elImport(file) {
     const withFix = items.filter(([unit]) => elHasFix(EL[unit])).length;
     if (!(await confirmBox(`Pakke: ${man.title || "eltegninger"} · rev. ${man.rev}\n${items.length} tegning${items.length === 1 ? "" : "er"}: ${items.map(([unit]) => unit).join(", ")}\n\nDe lægges ind som kladder, som kun ses her under Eltegninger. Godkendte tegninger bliver liggende, til du godkender de nye.${withFix ? `\n\n${withFix} af boligerne har rettelser på den gamle kladde. De slettes.` : ""}${skipped ? `\n\n${skipped} fil(er) i pakken passer ikke til en bolig og springes over.` : ""}`, "Hent ind", "primary"))) return;
     toast("Henter tegninger ind …", 20000);
-    for (const [unit, i] of items) {
-      const rev = i.rev ?? man.rev, pid = `el-${unit}-r${rev}`;
-      await dbPut("photos", { id: pid, blob: new Blob([z[i.file].slice()], { type: "image/jpeg" }), uploaded: false, created: nowIso(), el: unit });
-      if (elUrls.has(pid)) { URL.revokeObjectURL(elUrls.get(pid)); elUrls.delete(pid); }
-      const rec = EL[unit] ? { ...EL[unit] } : { id: "el:" + unit, kind: "el", unit, created: nowIso(), draft: null, pub: null };
-      const old = rec.draft && rec.draft.pid;
-      rec.draft = { pid, rev, w: i.w, h: i.h, mm: i.mm, fit: i.fit || null, ptw: i.ptw, pth: i.pth, at: nowIso() };
-      rec.marks = []; rec.note = "";
-      await elSave(rec);
-      if (old && old !== pid && !(rec.pub && rec.pub.pid === old)) await dbDel("photos", old);
-    }
+    for (const [unit, i] of items) await elPutDraft(unit, i, i.rev ?? man.rev, new Blob([z[i.file].slice()], { type: "image/jpeg" }));
     $("#toast").hidden = true;
     await dialog(`${items.length} tegning${items.length === 1 ? " er" : "er er"} lagt ind som kladde (rev. ${man.rev}).`, [{ label: "OK", value: 1, cls: "primary" }]);
     render();

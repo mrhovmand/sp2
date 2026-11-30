@@ -99,3 +99,8 @@ Hvis tegningerne bliver revideret: læg de nye PNG-filer i `tegninger/`, og ret 
 - **📤 Rettelsespakke** laver en zip med tegningen med rettelserne på og rettelserne som tal (`rettelser.json`). Den sendes til Claude, som tegner en ny revision.
 - **✅ Godkend tegning endeligt** lægger tegningen på boligen, hvor hele holdet ser den under den almindelige tegning (og i *Tegninger ▾* i viseren). Godkendte tegninger hentes ned på alle telefoner, så de virker uden dækning. Godkendelsen kan trækkes tilbage.
 - Låsen skjuler kladderne i appen; den er ikke en kryptering. Tegningerne ligger i Supabase sammen med billederne, ikke i det offentlige GitHub-lager.
+
+## Nyt i 2.9 – eltegninger uden filer
+- **🔄 Hent nye tegninger** under Eltegninger henter nye revisioner direkte (mappen `el/` med `index.json` og ét billede pr. bolig). En bolig hentes kun, når revisionen er nyere end det, der ligger på telefonen.
+- Rettelser og bemærkninger deles automatisk. Arbejdsgangen *Eltegninger – hent rettelser* (GitHub Actions) skriver dem til `el/rettelser.json`, så Claude kan læse dem. Den kræver hemmeligheden `SP2_KODE` (den fælles kode) under Settings → Secrets and variables → Actions.
+- Zip-filerne findes stadig som reserve nederst på siden.
