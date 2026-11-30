@@ -1,0 +1,67 @@
+{
+ "format": "sp2-el-rettelser",
+ "hentet": "2026-11-30T19:01:25Z",
+ "units": {},
+ "status": {
+  "K1-10": {
+   "kladde": 6,
+   "godkendt": null
+  },
+  "K1-11": {
+   "kladde": null,
+   "godkendt": 25
+  },
+  "K1-12": {
+   "kladde": null,
+   "godkendt": 25
+  },
+  "K1-13": {
+   "kladde": 6,
+   "godkendt": null
+  },
+  "K1-14": {
+   "kladde": 6,
+   "godkendt": null
+  },
+  "K1-15": {
+   "kladde": null,
+   "godkendt": 28
+  },
+  "K1-16": {
+   "kladde": 6,
+   "godkendt": null
+  },
+  "K1-17": {
+   "kladde": 6,
+   "godkendt": null
+  },
+  "K1-3": {
+   "kladde": null,
+   "godkendt": 25
+  },
+  "K1-4": {
+   "kladde": null,
+   "godkendt": 25
+  },
+  "K1-5": {
+   "kladde": 6,
+   "godkendt": null
+  },
+  "K1-6": {
+   "kladde": 6,
+   "godkendt": null
+  },
+  "K1-7": {
+   "kladde": null,
+   "godkendt": 25
+  },
+  "K1-8": {
+   "kladde": null,
+   "godkendt": 25
+  },
+  "K1-9": {
+   "kladde": 6,
+   "godkendt": null
+  }
+ }
+}
