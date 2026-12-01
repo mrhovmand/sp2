@@ -82,7 +82,7 @@ const BUILDINGS = window.SP2_BUILDINGS;
 
 (function buildIndex() {
   for (const u of window.SP2_UNITS) {
-    u.real = true; u.img = `${DRAW_DIR}/${u.id}.png`;
+    u.real = true; u.img = u.imgSrc || `${DRAW_DIR}/${u.id}.png`;
     UNITS.set(u.id, u);
     if (!OPG.has(u.o)) OPG.set(u.o, { id: u.o, b: u.b, units: [], maxFloor: 1 });
     const o = OPG.get(u.o);
@@ -122,7 +122,7 @@ function drawBtn(cls, label, d, ctx) {
 const planDraw = (p) => ({ src: p.img, full: p.full, title: `${p.t} (${p.nr})` });
 // Bedste tegning for en bolig: boligtegning, ellers etageplan, ellers oversigtsplan
 function unitDraw(u) {
-  if (u.img) return { src: u.img, title: `${u.o} ${unitName(u)} – side ${u.id}` };
+  if (u.img) return { src: u.img, title: u.erhverv ? `${u.o} ${unitName(u)} – erhverv (N932 side K3-13)` : `${u.o} ${unitName(u)} – side ${u.id}` };
   const p = plansFor(u.o, u.f[0])[0];
   if (p) return planDraw(p);
   return { src: ovImg(u.b), title: `Oversigtsplan ${u.b}` };
@@ -1148,7 +1148,7 @@ async function viewFloor(m, opgId, floor) {
     const s = stats(regsOf(u.id));
     const span = u.f.length > 1 && primaryFloor(u) !== floor ? ` · (registreres samlet, start ${primaryFloor(u)})` : "";
     h += `<button class="row" data-go="/u/${encodeURIComponent(u.id)}">
-      <div class="main"><div class="name">${esc(unitName(u))} ${u.gone ? `<span class="badge">udgået</span>` : isProposed(u) ? `<span class="badge b-prop">foreslået</span>` : ""}</div>
+      <div class="main"><div class="name">${esc(unitName(u))} ${u.erhverv ? `<span class="badge">erhverv</span>` : isProposed(u) ? `<span class="badge b-prop">foreslået</span>` : ""}</div>
       <div class="sub">${u.real ? `Side ${esc(u.id)} · ${esc(u.k)}${span}` : "Uden boligtegning"}</div></div>
       ${s.dev ? `<span class="badge b-afv">${s.dev} afv.</span>` : ""}<span class="count ${s.n ? "has" : ""}">${s.n}</span><span class="chev">›</span></button>`;
   }
@@ -1165,7 +1165,7 @@ async function viewUnit(m, unitId) {
   const regs = regsOf(unitId);
   let h = `<div class="btnrow"><button class="btn primary" data-go="/d/new/${encodeURIComponent(unitId)}">＋ Ny registrering</button></div>
     ${drawBtn("uthumb", `<canvas id="uThumb"></canvas><span class="uthumbtxt">Tryk for stor tegning · zoom og mål</span>`, unitDraw(u), { unit: u.id })}${elUnitHtml(u)}`;
-  if (u.gone) h += `<div class="card small">⚠️ Boligen er udgået i den nye revision af tegningerne – arealet er nu erhverv (se 👥 på etagen).</div>`;
+  if (u.erhverv) h += `<div class="card small">Boligen er udgået i den nye revision af tegningerne (N930 rev. 1). Arealet er nu erhverv – tegningen herover er erhvervstegningen (N932 side K3-13).</div>`;
   if (u.real) {
     h += `<div class="card"><div><b>Navn:</b> ${esc(unitName(u))} ${isProposed(u) ? `<span class="badge b-prop">foreslået</span>` : ""}</div>
       <div class="small muted">Tegningen viser ikke tv./th. – tjek på stedet og ret navnet hvis det er forkert.</div>

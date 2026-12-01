@@ -270,5 +270,7 @@ Object.assign(window.SP2_FIT, {"F1-10":[0.103,0.183,0.478,0.613],"F1-11":[0.069,
   window.SP2_PLANS.push({ id: "FAE-14", b: ["K3"], o: ["K3"], f: ["Stue"], t: "K3 stue – erhverv (tidl. bolig K3-3)", nr: "N932 rev. 1", img: "tegninger/site/r1/faelles-14.png", full: "tegninger/site/r1/faelles-14.png", s: "Erhverv (tidl. bolig K3-3)", k: "faelles" });
   const i = window.SP2_SITE.findIndex((d) => d.label.startsWith("J2-B stue – Aktivitetsrum (2)"));
   window.SP2_SITE.splice(i + 1, 0, { g: "Fællesarealer", label: "K3 stue – Erhverv (tidl. bolig K3-3)", src: "tegninger/site/r1/faelles-14.png", title: "K3 stue – erhverv (N932 rev. 1)" });
-  const k3 = window.SP2_UNITS.find((u) => u.id === "K3-3"); if (k3) { k3.gone = true; k3.k = "Udgået i rev. 1 – nu erhverv"; }
+  // K3-3 er udgået som bolig og er nu erhverv: boligen viser erhvervstegningen (N932 side K3-13)
+  const k3 = window.SP2_UNITS.find((u) => u.id === "K3-3"); if (k3) { k3.erhverv = true; k3.k = "Erhverv (tidl. bolig)"; k3.imgSrc = "tegninger/site/r1/faelles-14.png"; }
+  window.SP2_FIT["faelles-14"] = [0.104, 0.084, 0.433, 0.897];
 })();
