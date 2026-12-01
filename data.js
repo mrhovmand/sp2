@@ -274,11 +274,12 @@ Object.assign(window.SP2_FIT, {"F1-10":[0.103,0.183,0.478,0.613],"F1-11":[0.069,
   const k3 = window.SP2_UNITS.find((u) => u.id === "K3-3"); if (k3) { k3.erhverv = true; k3.k = "Erhverv (tidl. bolig)"; k3.imgSrc = "tegninger/site/r1/faelles-14.png"; }
   window.SP2_FIT["faelles-14"] = [0.104, 0.084, 0.433, 0.897];
 })();
-// Mål til udvendige lamper (type 3): K3 alle etager og K1 stue – målsatte tegninger i høj opløsning (400 dpi)
+// Mål til udvendige lamper (type 3 og type 4 ved dørene): K3 alle etager og K1 stue – målsatte tegninger i høj opløsning (400 dpi)
 (function () {
   const ids = ["K3-E00", "K3-E01", "K3-E02", "K3-E03", "K3-E04", "K1-E00"];
   for (const p of window.SP2_PLANS) if (ids.includes(p.id)) {
-    p.img = `tegninger/plan/${p.id}-maal.png`; p.full = `tegninger/plan/${p.id}-maal-ark.png`;
+    const v = p.id.startsWith("K3-E0") && p.id !== "K3-E00" ? "maal2" : "maal"; // maal2: også type 4 ved dørene
+    p.img = `tegninger/plan/${p.id}-${v}.png`; p.full = `tegninger/plan/${p.id}-${v}-ark.png`;
     p.t += " · mål til udv. lamper";
     window.SP2_SCALE[p.img] = 6.35; window.SP2_SCALE[p.full] = 23.09091;
   }
