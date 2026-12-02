@@ -1285,10 +1285,12 @@ async function viewReg(m, idOrNew, unitArg) {
     <label class="lbl">Billeder (${r.photos.length})</label>
     <div class="thumbs" id="thumbs"></div>
     <div class="btnrow">
-      <button class="btn yellow" id="bPhoto">📷 Tilføj billede</button>
-      ${drawBtn("btn", "📐 Tegning", unitDraw(u), { unit: u.id })}
+      <button class="btn yellow" id="bPhoto">📷 Tag billede</button>
+      <button class="btn" id="bPick">🖼️ Vælg fra fotos</button>
     </div>
+    <div class="btnrow">${drawBtn("btn", "📐 Tegning", unitDraw(u), { unit: u.id })}</div>
     <input type="file" id="fFile" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fPick" accept="image/*" multiple hidden>
     <div id="photoBusy" class="small" hidden><span class="spinner"></span> Komprimerer billede …</div>
 
     <div class="btnrow" style="margin-top:22px"><button class="btn primary" id="bDone">Færdig</button></div>
@@ -1319,21 +1321,26 @@ async function viewReg(m, idOrNew, unitArg) {
     await saveDraft(); await setDalux(REGS.get(r.id), v === "re"); syncSoon(); render();
   };
   $("#bPhoto").onclick = () => $("#fFile").click();
-  $("#fFile").onchange = async (e) => {
-    const f = e.target.files[0]; e.target.value = "";
-    if (!f) return;
+  $("#bPick").onclick = () => $("#fPick").click();
+  const addPhotos = async (e) => {
+    const files = [...e.target.files]; e.target.value = "";
+    if (!files.length) return;
     $("#photoBusy").hidden = false;
-    try {
-      const blob = await compressImage(f);
-      const pid = uid();
-      await dbPut("photos", { id: pid, reg: r.id, blob, created: nowIso() });
-      r.photos.push(pid);
-      await saveDraft();
-      renderThumbs();
-      toast(`Billede gemt (${Math.round(blob.size / 1024)} kB)`);
-    } catch (err) { console.error(err); toast("Kunne ikke gemme billedet: " + err.message, 4000); }
+    let ok = 0, kb = 0;
+    for (const f of files) {
+      try {
+        const blob = await compressImage(f);
+        const pid = uid();
+        await dbPut("photos", { id: pid, reg: r.id, blob, created: nowIso() });
+        r.photos.push(pid); ok++; kb += blob.size / 1024;
+        await saveDraft();
+        renderThumbs();
+      } catch (err) { console.error(err); toast("Kunne ikke gemme billedet: " + err.message, 4000); }
+    }
     $("#photoBusy").hidden = true;
+    if (ok) toast(ok === 1 ? `Billede gemt (${Math.round(kb)} kB)` : `${ok} billeder gemt`);
   };
+  $("#fFile").onchange = addPhotos; $("#fPick").onchange = addPhotos;
   $("#bDone").onclick = async () => { await saveDraft(); const uidd = r.unit; draft = null; go("/u/" + encodeURIComponent(uidd)); };
   $("#bNext").onclick = async () => {
     if (!regHasContent(r)) return toast("Udfyld mindst type, rum eller billede");
