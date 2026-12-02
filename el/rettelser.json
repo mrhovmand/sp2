@@ -1,29 +1,43 @@
 {
  "format": "sp2-el-rettelser",
- "hentet": "2026-12-01T08:35:35Z",
+ "hentet": "2026-12-02T19:02:52Z",
  "units": {
-  "K1-16": {
-   "rev": 10,
-   "note": "Lys 2.2 ændres til 1.2",
+  "I1-3": {
+   "rev": 13,
+   "note": "2 kabler i TV/IT i stueetage, 1. Sal og 2. Sal i betonvæg.\n4 kabler i korrespondance i stueetage",
    "ark_pt": [
     1190.8,
     842.2
    ],
-   "aendret": "2026-12-01T08:34:34.247042+00:00",
-   "rettelser": []
-  },
-  "K1-17": {
-   "rev": 10,
-   "note": "Jeg vil godt have lys 2.2 ændret til lys 1.2",
-   "ark_pt": [
-    1190.8,
-    842.2
-   ],
-   "aendret": "2026-12-01T08:34:00.339899+00:00",
+   "aendret": "2026-12-02T19:01:47.844087+00:00",
    "rettelser": []
   }
  },
  "status": {
+  "I1-11": {
+   "kladde": 13,
+   "godkendt": null
+  },
+  "I1-16": {
+   "kladde": 13,
+   "godkendt": null
+  },
+  "I1-21": {
+   "kladde": 13,
+   "godkendt": null
+  },
+  "I1-3": {
+   "kladde": 13,
+   "godkendt": null
+  },
+  "I1-4": {
+   "kladde": 13,
+   "godkendt": null
+  },
+  "I1-5": {
+   "kladde": 13,
+   "godkendt": null
+  },
   "K1-10": {
    "kladde": null,
    "godkendt": 6
@@ -49,12 +63,12 @@
    "godkendt": 28
   },
   "K1-16": {
-   "kladde": 10,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 11
   },
   "K1-17": {
-   "kladde": 10,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 11
   },
   "K1-3": {
    "kladde": null,
@@ -85,96 +99,100 @@
    "godkendt": 6
   },
   "K3-10": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-11": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-12": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-13": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-14": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-15": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-16": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-17": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-18": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-19": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-20": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-21": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-22": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-23": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-24": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-25": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-26": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
+  },
+  "K3-3": {
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-4": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-5": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-6": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-7": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-8": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   },
   "K3-9": {
-   "kladde": 1,
-   "godkendt": null
+   "kladde": null,
+   "godkendt": 1
   }
  }
 }
