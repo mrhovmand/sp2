@@ -540,8 +540,8 @@ async function viewExtra(m, id) {
     <label class="lbl" for="xHours">Timer</label><input type="text" id="xHours" value="${esc(x.hours)}" inputmode="decimal" placeholder="Fx 1,5"${ro}>
     <label class="lbl">Billeder (${x.photos.length})</label>
     <div class="thumbs" id="xThumbs"></div>
-    ${ed ? `<div class="btnrow"><button class="btn yellow" id="xCam">📷 Tag billede</button><button class="btn" id="xPick">🖼️ Vælg billede</button></div>
-    <input type="file" id="xFileCam" accept="image/*" capture="environment" hidden><input type="file" id="xFilePick" accept="image/*" hidden>
+    ${ed ? `<div class="btnrow"><button class="btn yellow" id="xAddPhoto">＋ Billede</button></div>
+    <input type="file" id="xFile" accept="image/*" multiple hidden>
     <div id="xBusy" class="small" hidden><span class="spinner"></span> Komprimerer billede …</div>` : `<p class="small muted">Kun ${esc(x.by || "den der oprettede sedlen")} og Morten kan rette i den.</p>`}
     <div class="btnrow" style="margin-top:16px"><button class="btn" id="xCopy">📋 Kopiér som tekst (til mail)</button></div>
     <div class="btnrow"><button class="btn primary" id="xDone">Færdig</button></div>
@@ -584,15 +584,8 @@ async function viewExtra(m, id) {
   };
   thumbs();
   if (ed) {
-    const addFile = async (e) => {
-      const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-      $("#xBusy").hidden = false;
-      try { const blob = await compressImage(f), pid = uid(); await dbPut("photos", { id: pid, reg: "extra:" + x.id, blob, created: nowIso() }); x.photos.push(pid); await save(); await thumbs(); toast(`Billede gemt (${Math.round(blob.size / 1024)} kB)`); }
-      catch (err) { console.error(err); toast("Kunne ikke gemme billedet: " + err.message, 4000); }
-      $("#xBusy").hidden = true;
-    };
-    $("#xCam").onclick = () => $("#xFileCam").click(); $("#xPick").onclick = () => $("#xFilePick").click();
-    $("#xFileCam").onchange = addFile; $("#xFilePick").onchange = addFile;
+    $("#xAddPhoto").onclick = () => $("#xFile").click();
+    $("#xFile").onchange = (e) => addPhotoFiles(e, "#xBusy", async (blob) => { const pid = uid(); await dbPut("photos", { id: pid, reg: "extra:" + x.id, blob, created: nowIso() }); x.photos.push(pid); await save(); await thumbs(); });
   }
   $("#xCopy").onclick = async () => { const txt = extraText(x); try { await navigator.clipboard.writeText(txt); toast("Kopieret – sæt ind i en mail"); } catch { await dialog(txt, [{ label: "Luk", value: null }]); } };
   $("#xDone").onclick = async () => { await save(); location.replace("#/ekstra"); };
@@ -805,6 +798,24 @@ function fmtDeadline(s) {
 const deadlineLate = (x) => x.deadline && !x.done && parseYmd(x.deadline) < new Date(new Date().setHours(0, 0, 0, 0));
 const deadlineSoon = (x) => x.deadline && !x.done && !deadlineLate(x) && (parseYmd(x.deadline) - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5 <= 2;
 // Enkel kalender: store dage, pile til måneder. Svarer med "ÅÅÅÅ-MM-DD", "" (ingen deadline) eller null (annulleret)
+// Én billedknap: uden "capture" viser telefonen selv menuen (Fotobibliotek / Tag billede / Vælg fil). Flere billeder ad gangen er tilladt.
+async function addPhotoFiles(e, busySel, store) {
+  const files = [...(e.target.files || [])]; e.target.value = ""; if (!files.length) return;
+  const busy = $(busySel); if (busy) busy.hidden = false;
+  let ok = 0, kb = 0;
+  for (const f of files) {
+    try { const blob = await compressImage(f); await store(blob); ok++; kb += blob.size / 1024; }
+    catch (err) { console.error(err); toast("Kunne ikke gemme billedet: " + err.message, 4000); }
+  }
+  if (busy) busy.hidden = true;
+  if (ok) toast(ok === 1 ? `Billede gemt (${Math.round(kb)} kB)` : `${ok} billeder gemt`);
+}
+// ISO-ugenummer (dansk standard: uge 1 er ugen med årets første torsdag)
+function isoWeek(dt) {
+  const d = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate())), wd = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - wd);
+  return Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+}
 function pickDate(current, title = "Vælg deadline") {
   return new Promise((resolve) => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -813,14 +824,15 @@ function pickDate(current, title = "Vælg deadline") {
     const done = (v) => { ov.remove(); resolve(v); };
     const paint = () => {
       const y = view.getFullYear(), mo = view.getMonth(), first = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate();
-      let cells = ""; for (let i = 0; i < first; i++) cells += `<span></span>`;
+      let cells = ""; for (let i = 0; i < first; i++) { if (i === 0) cells += `<span class="calwk"><small>uge</small>${isoWeek(new Date(y, mo, 1))}</span>`; cells += `<span></span>`; }
       for (let d = 1; d <= n; d++) {
         const dt = new Date(y, mo, d), v = ymd(dt);
+        if ((first + d - 1) % 7 === 0) cells += `<span class="calwk"><small>uge</small>${isoWeek(dt)}</span>`;
         cells += `<button class="calday${v === current ? " sel" : ""}${dt.getTime() === today.getTime() ? " today" : ""}${dt < today ? " past" : ""}" data-d="${v}">${d}</button>`;
       }
       ov.innerHTML = `<div class="calbox"><div class="calhead"><b>${esc(title)}</b><button class="btn small" data-x>✕</button></div>
         <div class="calnav"><button class="calarrow" data-m="-1" aria-label="Forrige måned">‹</button><b>${MONTHS[mo]} ${y}</b><button class="calarrow" data-m="1" aria-label="Næste måned">›</button></div>
-        <div class="calgrid calwd"><span>man</span><span>tir</span><span>ons</span><span>tor</span><span>fre</span><span>lør</span><span>søn</span></div>
+        <div class="calgrid calwd"><span></span><span>man</span><span>tir</span><span>ons</span><span>tor</span><span>fre</span><span>lør</span><span>søn</span></div>
         <div class="calgrid">${cells}</div>
         <div class="btnrow">${current ? `<button class="btn small" data-none>Ingen deadline</button>` : ""}<button class="btn small" data-today>I dag</button></div></div>`;
     };
@@ -985,8 +997,8 @@ async function viewTask(m, id) {
     <textarea id="tNote" rows="4" placeholder="Fx hvor, hvad der skal bruges, hvem man skal tale med …">${esc(x.note || "")}</textarea>
     <label class="lbl">Billeder (${x.photos.length})</label>
     <div class="thumbs" id="tThumbs"></div>
-    <div class="btnrow"><button class="btn yellow" id="tCam">📷 Tag billede</button><button class="btn" id="tPick">🖼️ Vælg billede</button></div>
-    <input type="file" id="tFileCam" accept="image/*" capture="environment" hidden><input type="file" id="tFilePick" accept="image/*" hidden>
+    <div class="btnrow"><button class="btn yellow" id="tAddPhoto">＋ Billede</button></div>
+    <input type="file" id="tFile" accept="image/*" multiple hidden>
     <div id="tBusy" class="small" hidden><span class="spinner"></span> Komprimerer billede …</div>
     ${isBoss() ? `<label class="lbl" for="tList">Liste</label><select id="tList">${lists.map((l) => `<option value="${esc(l.id)}"${l.id === x.list ? " selected" : ""}>${esc(l.name)}</option>`).join("")}</select>` : ""}
     <div class="btnrow" style="margin-top:18px"><button class="btn primary" id="tBack">Færdig</button></div>
@@ -1021,19 +1033,8 @@ async function viewTask(m, id) {
     }
   };
   thumbs();
-  const addFile = async (e) => {
-    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    $("#tBusy").hidden = false;
-    try {
-      const blob = await compressImage(f), pid = uid();
-      await dbPut("photos", { id: pid, reg: "task:" + x.id, blob, created: nowIso() });
-      x.photos.push(pid); await save(); await thumbs();
-      toast(`Billede gemt (${Math.round(blob.size / 1024)} kB)`);
-    } catch (err) { console.error(err); toast("Kunne ikke gemme billedet: " + err.message, 4000); }
-    $("#tBusy").hidden = true;
-  };
-  $("#tCam").onclick = () => $("#tFileCam").click(); $("#tPick").onclick = () => $("#tFilePick").click();
-  $("#tFileCam").onchange = addFile; $("#tFilePick").onchange = addFile;
+  $("#tAddPhoto").onclick = () => $("#tFile").click();
+  $("#tFile").onchange = (e) => addPhotoFiles(e, "#tBusy", async (blob) => { const pid = uid(); await dbPut("photos", { id: pid, reg: "task:" + x.id, blob, created: nowIso() }); x.photos.push(pid); await save(); await thumbs(); });
   $("#tBack").onclick = async () => { await save(); location.replace("#" + taskBack); };
   const del = $("#tDel"); if (del) del.onclick = async () => {
     if (!(await confirmBox(`Slet opgaven "${x.text}"?`, "Slet"))) return;
@@ -1285,12 +1286,10 @@ async function viewReg(m, idOrNew, unitArg) {
     <label class="lbl">Billeder (${r.photos.length})</label>
     <div class="thumbs" id="thumbs"></div>
     <div class="btnrow">
-      <button class="btn yellow" id="bPhoto">📷 Tag billede</button>
-      <button class="btn" id="bPick">🖼️ Vælg fra fotos</button>
+      <button class="btn yellow" id="bPhoto">＋ Billede</button>
+      ${drawBtn("btn", "📐 Tegning", unitDraw(u), { unit: u.id })}
     </div>
-    <div class="btnrow">${drawBtn("btn", "📐 Tegning", unitDraw(u), { unit: u.id })}</div>
-    <input type="file" id="fFile" accept="image/*" capture="environment" hidden>
-    <input type="file" id="fPick" accept="image/*" multiple hidden>
+    <input type="file" id="fFile" accept="image/*" multiple hidden>
     <div id="photoBusy" class="small" hidden><span class="spinner"></span> Komprimerer billede …</div>
 
     <div class="btnrow" style="margin-top:22px"><button class="btn primary" id="bDone">Færdig</button></div>
@@ -1321,26 +1320,7 @@ async function viewReg(m, idOrNew, unitArg) {
     await saveDraft(); await setDalux(REGS.get(r.id), v === "re"); syncSoon(); render();
   };
   $("#bPhoto").onclick = () => $("#fFile").click();
-  $("#bPick").onclick = () => $("#fPick").click();
-  const addPhotos = async (e) => {
-    const files = [...e.target.files]; e.target.value = "";
-    if (!files.length) return;
-    $("#photoBusy").hidden = false;
-    let ok = 0, kb = 0;
-    for (const f of files) {
-      try {
-        const blob = await compressImage(f);
-        const pid = uid();
-        await dbPut("photos", { id: pid, reg: r.id, blob, created: nowIso() });
-        r.photos.push(pid); ok++; kb += blob.size / 1024;
-        await saveDraft();
-        renderThumbs();
-      } catch (err) { console.error(err); toast("Kunne ikke gemme billedet: " + err.message, 4000); }
-    }
-    $("#photoBusy").hidden = true;
-    if (ok) toast(ok === 1 ? `Billede gemt (${Math.round(kb)} kB)` : `${ok} billeder gemt`);
-  };
-  $("#fFile").onchange = addPhotos; $("#fPick").onchange = addPhotos;
+  $("#fFile").onchange = (e) => addPhotoFiles(e, "#photoBusy", async (blob) => { const pid = uid(); await dbPut("photos", { id: pid, reg: r.id, blob, created: nowIso() }); r.photos.push(pid); await saveDraft(); renderThumbs(); });
   $("#bDone").onclick = async () => { await saveDraft(); const uidd = r.unit; draft = null; go("/u/" + encodeURIComponent(uidd)); };
   $("#bNext").onclick = async () => {
     if (!regHasContent(r)) return toast("Udfyld mindst type, rum eller billede");
